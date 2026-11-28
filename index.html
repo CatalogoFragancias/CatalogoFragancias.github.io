@@ -58,6 +58,7 @@
         tr:hover td { background-color: rgba(211, 206, 197, 0.3); }
         .marca-text { font-weight: 600; color: #000; }
         .perfume-text { font-weight: 300; color: #2c2c2c; }
+        .precio-autor { display: block; font-size: 0.72rem; font-weight: 700; color: #5a4a32; margin-top: 2px; }
         .category-badge { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #8b7355; display: inline-block; }
         
         .btn-add { background-color: #2c3e50; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; transition: background-color 0.2s; white-space: nowrap; }
@@ -189,6 +190,7 @@
         <button class="filter-btn" onclick="setCategory('Unisex', this)">Unisex</button>
         <button class="filter-btn" onclick="setCategory('Árabe', this)">Árabes</button>
         <button class="filter-btn" onclick="setCategory('Novedades', this)">Nuevos / Fusiones</button>
+        <button class="filter-btn" onclick="setCategory('Autor', this)">De Autor</button>
     </div>
 
     <div class="search-container">
@@ -350,6 +352,8 @@
     
     // Regla de precios
     let PRECIO_1 = 30000;   // precio de 1 perfume
+    const PRECIO_AUTOR = 40000; // perfumes de autor: precio fijo, sin promo
+    const esAutor = function (cat) { return /autor/i.test(String(cat || '')); };
     let PRECIO_2 = 50000;   // precio de 2 perfumes (promo)
     const PRECIOS_KEY = 'catalogoFraganciasOnline_precios';
     try {
@@ -362,6 +366,11 @@
     const rawData = [
         "ARMAF|Club de Nuit Sillage|Nuevo Masculino|https://tse1.mm.bing.net/th?q=ARMAF+Club+de+Nuit+Sillage+perfume&w=500&h=500&c=7&rs=1&p=0",
         "ARMAF|TAG|Nuevo Masculino|https://tse1.mm.bing.net/th?q=ARMAF+TAG+perfume&w=500&h=500&c=7&rs=1&p=0",
+        "Intimatta|Sovrana|Autor Femenina|https://catalogofragancias.github.io/img/intimatta/sovrana.jpg",
+        "Intimatta|Ammelí|Autor Femenina|https://catalogofragancias.github.io/img/intimatta/ammeli.jpg",
+        "Intimatta|Alchimia n°9|Autor Femenina|https://catalogofragancias.github.io/img/intimatta/alchimia.jpg",
+        "Intimatta|Aura|Autor Unisex|https://catalogofragancias.github.io/img/intimatta/aura.jpg",
+        "Intimatta|Ambush|Autor Masculina|https://catalogofragancias.github.io/img/intimatta/ambush.jpg",
         "Abercrombie|Fierce|Masculinas|https://tse1.mm.bing.net/th?q=Abercrombie+Fierce+perfume&w=500&h=500&c=7&rs=1&p=0",
         "Afnan|9PM|Árabe Masculina|https://tse1.mm.bing.net/th?q=Afnan+9PM+perfume&w=500&h=500&c=7&rs=1&p=0",
         "Al Haramain|Amber Oud Gold|Árabe Unisex|https://tse1.mm.bing.net/th?q=Al+Haramain+Amber+Oud+Gold+perfume&w=500&h=500&c=7&rs=1&p=0",
@@ -979,6 +988,7 @@
                 <td><span class="marca-text">${esc(item.marca)}</span></td>
                 <td>
                     <span class="perfume-text">${esc(item.perfume)}</span>
+                    ${esAutor(item.categoria) ? '<span class="precio-autor">' + formateadorMoneda.format(PRECIO_AUTOR) + ' · sin promo</span>' : ''}
                     <span class="category-badge cat-mobile">${esc(item.categoria)}</span>
                     <a class="foto-link" href="${urlFoto}" data-foto="${encodeURIComponent(item.foto || '')}" data-titulo="${encodeURIComponent(item.marca + ' - ' + item.perfume)}" onclick="return verFoto(this)">📷 Ver foto</a>
                 </td>
@@ -1356,6 +1366,9 @@
         const c = String(categoria || '').toLowerCase();
         if (!c) return '';
         let g = '';
+        if (c.indexOf('autor') !== -1) {
+            return 'Autor ' + (c.indexOf('femen') !== -1 ? 'Femenino' : c.indexOf('mascul') !== -1 ? 'Masculino' : 'Unisex');
+        }
         if (c.indexOf('femen') !== -1) g = 'Femenino';
         else if (c.indexOf('mascul') !== -1) g = 'Masculino';
         else if (c.indexOf('unisex') !== -1) g = 'Unisex';
@@ -1432,13 +1445,16 @@
         }
 
         // --- CALCULADORA (1 x 30k / 2 x 50k) ---
-        const subtotal = totalItems * PRECIO_1; 
-        
+        // Los perfumes de autor van aparte (precio fijo, sin promo); el resto usa 1 x 30k / 2 x 50k
+        const cantAutor = cart.reduce((n, i) => n + (esAutor(i.categoria) ? i.cantidad : 0), 0);
+        const cantComun = totalItems - cantAutor;
+        const subtotal = (cantComun * PRECIO_1) + (cantAutor * PRECIO_AUTOR);
+
         // Calculamos cuántos pares hay y cuántos sueltos quedan
-        const pares = Math.floor(totalItems / 2);
-        const sueltos = totalItems % 2;
-        
-        finalTotalToPay = (pares * PRECIO_2) + (sueltos * PRECIO_1);
+        const pares = Math.floor(cantComun / 2);
+        const sueltos = cantComun % 2;
+
+        finalTotalToPay = (pares * PRECIO_2) + (sueltos * PRECIO_1) + (cantAutor * PRECIO_AUTOR);
         const descuento = subtotal - finalTotalToPay;
         
         if (descuento > 0) {
@@ -1550,7 +1566,8 @@
             texto += `▫️ ${item.cantidad}x ${item.marca} - ${item.perfume}${item.categoria ? ' (' + etiquetaGenero(item.categoria) + ')' : ''}\n`;
         });
         
-        const subtotal = cantidadTotal * PRECIO_1;
+        const cantAutorWsp = cart.reduce((n, i) => n + (esAutor(i.categoria) ? i.cantidad : 0), 0);
+        const subtotal = ((cantidadTotal - cantAutorWsp) * PRECIO_1) + (cantAutorWsp * PRECIO_AUTOR);
         const descuento = subtotal - finalTotalToPay;
 
         texto += `\n*TOTAL A PAGAR: ${formateadorMoneda.format(finalTotalToPay)}*\n`;
