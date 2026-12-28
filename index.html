@@ -372,6 +372,7 @@
     let PRECIO_1 = 30000;   // precio de 1 perfume
     const PRECIO_AUTOR = 40000;    // perfumes de autor: 1 unidad
     const PRECIO_AUTOR_2 = 70000;  // perfumes de autor: promo 2 unidades
+    const PRECIO_MIXTO = 60000;    // combo: 1 de autor + 1 común
     const esAutor = function (cat) { return /autor/i.test(String(cat || '')); };
     let PRECIO_2 = 50000;   // precio de 2 perfumes (promo)
     const PRECIOS_KEY = 'catalogoFraganciasOnline_precios';
@@ -1259,13 +1260,18 @@
         return lista;
     }
 
-    // Cada grupo (comunes / de autor) aplica su propia promo de a 2
+    // Cada grupo (comunes / de autor) aplica su promo de a 2; además 1 de autor + 1 común = combo mixto
     function totalesCarrito() {
         const cantAutor = cart.reduce(function (n, i) { return n + (esAutor(i.categoria) ? i.cantidad : 0); }, 0);
         const cantComun = cart.reduce(function (n, i) { return n + i.cantidad; }, 0) - cantAutor;
         const subtotal = (cantComun * PRECIO_1) + (cantAutor * PRECIO_AUTOR);
-        const total = (Math.floor(cantComun / 2) * PRECIO_2) + ((cantComun % 2) * PRECIO_1) +
-                      (Math.floor(cantAutor / 2) * PRECIO_AUTOR_2) + ((cantAutor % 2) * PRECIO_AUTOR);
+        // Se elige la combinación más barata para el cliente (con o sin combos mixtos autor + común)
+        const grupo = function (n, p1, p2) { return Math.floor(n / 2) * p2 + (n % 2) * p1; };
+        let total = Infinity;
+        for (let m = 0; m <= Math.min(cantAutor, cantComun); m++) {
+            const t = m * PRECIO_MIXTO + grupo(cantAutor - m, PRECIO_AUTOR, PRECIO_AUTOR_2) + grupo(cantComun - m, PRECIO_1, PRECIO_2);
+            if (t < total) total = t;
+        }
         return { subtotal: subtotal, total: total };
     }
 
@@ -1275,7 +1281,7 @@
         el.innerHTML =
             '<div class="promo-item"><span class="promo-desc">1 perfume<br><b>&nbsp;</b></span><span class="promo-precio">' + formateadorMoneda.format(PRECIO_1) + '</span></div>' +
             '<div class="promo-item destacada"><span class="promo-desc">2 perfumes<br><b>Promo</b></span><span class="promo-precio">' + formateadorMoneda.format(PRECIO_2) + '</span></div>' +
-            '<div class="promo-autor">✨ De autor: 1 por <b>' + formateadorMoneda.format(PRECIO_AUTOR) + '</b> · 2 por <b>' + formateadorMoneda.format(PRECIO_AUTOR_2) + '</b></div>';
+            '<div class="promo-autor">✨ De autor: 1 por <b>' + formateadorMoneda.format(PRECIO_AUTOR) + '</b> · 2 por <b>' + formateadorMoneda.format(PRECIO_AUTOR_2) + '</b><br>🎁 1 de autor + 1 común: <b>' + formateadorMoneda.format(PRECIO_MIXTO) + '</b></div>';
     }
 
     function fijarPrecios(p1, p2, guardar) {
