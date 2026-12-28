@@ -1027,7 +1027,7 @@
                 <td>
                     <span class="perfume-text">${esc(item.perfume)}</span>
                     ${familiaDe(item) ? '<span class="familia-tag">' + esc(familiaDe(item)) + '</span>' : ''}
-                    ${esAutor(item.categoria) ? '<span class="precio-autor">' + formateadorMoneda.format(PRECIO_AUTOR) + ' · 2 por ' + formateadorMoneda.format(PRECIO_AUTOR_2) + '</span>' : ''}
+                    ${esAutor(item.categoria) ? '<span class="precio-autor">' + formateadorMoneda.format(PRECIO_AUTOR) + '</span>' : ''}
                     <span class="category-badge cat-mobile">${esc(item.categoria)}</span>
                     <a class="foto-link" href="${urlFoto}" data-foto="${encodeURIComponent(item.foto || '')}" data-titulo="${encodeURIComponent(item.marca + ' - ' + item.perfume)}" onclick="return verFoto(this)">📷 Ver foto</a>
                 </td>
