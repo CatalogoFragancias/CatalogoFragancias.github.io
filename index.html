@@ -155,6 +155,7 @@
         .promo-precios { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 14px auto 4px; max-width: 480px; }
         .promo-item { flex: 1 1 120px; min-width: 0; box-sizing: border-box; border: 1.5px solid #8b7355; border-radius: 10px; padding: 10px 12px; background: #ece8df; text-align: center; font-family: 'Montserrat', sans-serif; }
         .promo-item.destacada { background: #8b7355; color: #fff; }
+        .promo-autor { flex: 1 1 100%; text-align: center; font-family: 'Montserrat', sans-serif; font-size: 0.75rem; color: #5a4a32; border: 1.5px dashed #8b7355; border-radius: 10px; padding: 8px 10px; box-sizing: border-box; }
         .promo-item .promo-precio { display: block; font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
         .promo-item .promo-desc { display: block; margin-bottom: 3px; font-size: 0.66rem; letter-spacing: 0.5px; text-transform: uppercase; }
         .familia-container { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 14px auto 0; }
@@ -369,7 +370,8 @@
     
     // Regla de precios
     let PRECIO_1 = 30000;   // precio de 1 perfume
-    const PRECIO_AUTOR = 40000; // perfumes de autor: precio fijo, sin promo
+    const PRECIO_AUTOR = 40000;    // perfumes de autor: 1 unidad
+    const PRECIO_AUTOR_2 = 70000;  // perfumes de autor: promo 2 unidades
     const esAutor = function (cat) { return /autor/i.test(String(cat || '')); };
     let PRECIO_2 = 50000;   // precio de 2 perfumes (promo)
     const PRECIOS_KEY = 'catalogoFraganciasOnline_precios';
@@ -1025,7 +1027,7 @@
                 <td>
                     <span class="perfume-text">${esc(item.perfume)}</span>
                     ${familiaDe(item) ? '<span class="familia-tag">' + esc(familiaDe(item)) + '</span>' : ''}
-                    ${esAutor(item.categoria) ? '<span class="precio-autor">' + formateadorMoneda.format(PRECIO_AUTOR) + ' · sin promo</span>' : ''}
+                    ${esAutor(item.categoria) ? '<span class="precio-autor">' + formateadorMoneda.format(PRECIO_AUTOR) + ' · 2 por ' + formateadorMoneda.format(PRECIO_AUTOR_2) + '</span>' : ''}
                     <span class="category-badge cat-mobile">${esc(item.categoria)}</span>
                     <a class="foto-link" href="${urlFoto}" data-foto="${encodeURIComponent(item.foto || '')}" data-titulo="${encodeURIComponent(item.marca + ' - ' + item.perfume)}" onclick="return verFoto(this)">📷 Ver foto</a>
                 </td>
@@ -1257,12 +1259,23 @@
         return lista;
     }
 
+    // Cada grupo (comunes / de autor) aplica su propia promo de a 2
+    function totalesCarrito() {
+        const cantAutor = cart.reduce(function (n, i) { return n + (esAutor(i.categoria) ? i.cantidad : 0); }, 0);
+        const cantComun = cart.reduce(function (n, i) { return n + i.cantidad; }, 0) - cantAutor;
+        const subtotal = (cantComun * PRECIO_1) + (cantAutor * PRECIO_AUTOR);
+        const total = (Math.floor(cantComun / 2) * PRECIO_2) + ((cantComun % 2) * PRECIO_1) +
+                      (Math.floor(cantAutor / 2) * PRECIO_AUTOR_2) + ((cantAutor % 2) * PRECIO_AUTOR);
+        return { subtotal: subtotal, total: total };
+    }
+
     function pintarPromo() {
         const el = document.getElementById('promoPrecios');
         if (!el) return;
         el.innerHTML =
             '<div class="promo-item"><span class="promo-desc">1 perfume<br><b>&nbsp;</b></span><span class="promo-precio">' + formateadorMoneda.format(PRECIO_1) + '</span></div>' +
-            '<div class="promo-item destacada"><span class="promo-desc">2 perfumes<br><b>Promo</b></span><span class="promo-precio">' + formateadorMoneda.format(PRECIO_2) + '</span></div>';
+            '<div class="promo-item destacada"><span class="promo-desc">2 perfumes<br><b>Promo</b></span><span class="promo-precio">' + formateadorMoneda.format(PRECIO_2) + '</span></div>' +
+            '<div class="promo-autor">✨ De autor: 1 por <b>' + formateadorMoneda.format(PRECIO_AUTOR) + '</b> · 2 por <b>' + formateadorMoneda.format(PRECIO_AUTOR_2) + '</b></div>';
     }
 
     function fijarPrecios(p1, p2, guardar) {
@@ -1483,16 +1496,10 @@
         }
 
         // --- CALCULADORA (1 x 30k / 2 x 50k) ---
-        // Los perfumes de autor van aparte (precio fijo, sin promo); el resto usa 1 x 30k / 2 x 50k
-        const cantAutor = cart.reduce((n, i) => n + (esAutor(i.categoria) ? i.cantidad : 0), 0);
-        const cantComun = totalItems - cantAutor;
-        const subtotal = (cantComun * PRECIO_1) + (cantAutor * PRECIO_AUTOR);
-
-        // Calculamos cuántos pares hay y cuántos sueltos quedan
-        const pares = Math.floor(cantComun / 2);
-        const sueltos = cantComun % 2;
-
-        finalTotalToPay = (pares * PRECIO_2) + (sueltos * PRECIO_1) + (cantAutor * PRECIO_AUTOR);
+        // Los perfumes de autor van aparte (1 x 40k / 2 x 70k); el resto usa 1 x 30k / 2 x 50k
+        const tot = totalesCarrito();
+        const subtotal = tot.subtotal;
+        finalTotalToPay = tot.total;
         const descuento = subtotal - finalTotalToPay;
         
         if (descuento > 0) {
@@ -1604,14 +1611,12 @@
             texto += `▫️ ${item.cantidad}x ${item.marca} - ${item.perfume}${item.categoria ? ' (' + etiquetaGenero(item.categoria) + ')' : ''}\n`;
         });
         
-        const cantAutorWsp = cart.reduce((n, i) => n + (esAutor(i.categoria) ? i.cantidad : 0), 0);
-        const subtotal = ((cantidadTotal - cantAutorWsp) * PRECIO_1) + (cantAutorWsp * PRECIO_AUTOR);
-        const descuento = subtotal - finalTotalToPay;
+        const descuento = totalesCarrito().subtotal - finalTotalToPay;
 
         texto += `\n*TOTAL A PAGAR: ${formateadorMoneda.format(finalTotalToPay)}*\n`;
         
         if (descuento > 0) {
-            texto += `_(Incluye descuento por Promo 2x ${formateadorMoneda.format(PRECIO_2)})_\n`;
+            texto += `_(Incluye descuento por Promo 2x)_\n`;
         }
         
         texto += "\n¡Muchas gracias!";
