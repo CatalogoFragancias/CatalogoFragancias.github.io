@@ -1,7 +1,5 @@
 PRECIOS|30000|50000
-Intimatta|Sovrana|Autor Femenina|https://catalogofragancias.github.io/img/intimatta/sovrana.jpg
 Intimatta|Ammelí|Autor Femenina|https://catalogofragancias.github.io/img/intimatta/ammeli.jpg
-Intimatta|Alchimia n°9|Autor Femenina|https://catalogofragancias.github.io/img/intimatta/alchimia.jpg
 Intimatta|Aura|Autor Unisex|https://catalogofragancias.github.io/img/intimatta/aura.jpg
 Intimatta|Ambush|Autor Masculina|https://catalogofragancias.github.io/img/intimatta/ambush.jpg
 Abercrombie|Fierce|Masculinas|https://tse1.mm.bing.net/th?q=Abercrombie+Fierce+perfume&w=500&h=500&c=7&rs=1&p=0
